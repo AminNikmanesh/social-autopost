@@ -15,12 +15,20 @@ a little. The official guides are at https://developers.facebook.com/docs/.
 
 ## 1. Make a Meta developer app
 
-1. Go to https://developers.facebook.com/apps/ and create an app.
-2. Pick the **Business** app type (or the use case for managing Pages and Instagram content,
-   if Meta asks for a use case instead).
-3. Connect the app to your Business portfolio when asked.
-4. Add the products **Facebook Login for Business** (or Pages API) and **Instagram Graph API**
-   if they are not added already.
+1. Go to https://developers.facebook.com/apps/ and click **Create App**. Give it a name and
+   a contact email.
+2. **Use cases:** filter by **Content management** and tick two:
+   - **Manage everything on your Page**
+   - **Manage messaging & content on Instagram**
+3. **Business:** pick the Business portfolio that owns your Page, then **Create app**.
+4. **Add the permissions.** Open **Use cases** in the app's left menu and click **Customize**
+   on each use case. Click **Add** next to each permission below until it says
+   "Ready for testing":
+   - Page use case: `pages_manage_posts`, `pages_read_engagement` (`pages_show_list` and
+     `business_management` are usually there already).
+   - Instagram use case (under "API setup with Facebook login"): `instagram_basic`,
+     `instagram_content_publish`. Not the `instagram_business_*` ones: those are for
+     Instagram login, which this app does not use.
 
 While the app is in development mode it can only post for people and assets that have a role
 in the app or the business. That is enough for your own accounts.
@@ -31,12 +39,16 @@ A system user's token does not expire when you log out or change your password. 
 most reliable way to run a scheduler.
 
 1. Open https://business.facebook.com/settings/ and go to **Users, System users**.
-2. Add a system user with the **Admin** role (or Employee, if you prefer least access).
-3. Click **Assign assets** and give it:
-   - your **Facebook Page**, with full control (or at least content and messaging rights),
-   - your **Instagram account**, with full control (or content rights).
-4. In **Apps** for the business, make sure your developer app is listed. Assign it to the
-   system user too.
+2. Click **Add** and make a system user with the **Employee** role. Meta refuses names with
+   several capital letters, so a name like "My page poster" works and "MyPage Poster" may not.
+3. Select it, click **Assign assets**, and in the one dialog give it:
+   - **Facebook Pages:** your Page, with **Content** (add Community activity and Insights if
+     you like);
+   - **Apps:** your new app, with **Develop app**;
+   - **Instagram accounts:** your Instagram account, with **Content**.
+
+   Then click **Assign assets**. If the panel still says "No assets assigned", reload the
+   page: it usually just hasn't refreshed.
 
 ## 3. Make the token
 
