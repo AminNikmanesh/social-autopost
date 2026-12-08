@@ -1,0 +1,146 @@
+// Settings from a .env file (a tiny parser, no dependency) and the environment.
+// Values already in the environment win over the file.
+
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { uiTokenFor } from './crypto.js';
+
+export class ConfigError extends Error {}
+
+export const TIKTOK_PRIVACY_LEVELS = ['PUBLIC_TO_EVERYONE', 'MUTUAL_FOLLOW_FRIENDS', 'FOLLOWER_OF_CREATOR', 'SELF_ONLY'];
+
+const MAKE_SECRET = `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`;
+
+/** Parse KEY=VALUE lines. Supports comments, "export ", single/double quotes and \n in double quotes. */
+export function parseEnv(text) {
+  const out = {};
+  for (const raw of String(text).split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const m = /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/.exec(line);
+    if (!m) continue;
+    let value = m[2];
+    if (/^"/.test(value)) {
+      const end = value.indexOf('"', 1);
+      value = (end > 0 ? value.slice(1, end) : value.slice(1)).replace(/\\n/g, '\n');
+    } else if (/^'/.test(value)) {
+      const end = value.indexOf("'", 1);
+      value = end > 0 ? value.slice(1, end) : value.slice(1);
+    } else {
+      value = value.replace(/\s+#.*$/, '').trim();
+    }
+    out[m[1]] = value;
+  }
+  return out;
+}
+
+const machineZone = () => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  } catch {
+    return 'UTC';
+  }
+};
+
+export function validTimeZone(tz) {
+  if (typeof tz !== 'string' || !tz) return false;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const trimSlash = s => String(s).replace(/\/+$/, '');
+
+/**
+ * Build the config object.
+ * @param {{ env?: Record<string,string|undefined>, cwd?: string, envFile?: string|false, requireSecret?: boolean }} [opts]
+ */
+export function loadConfig({ env = process.env, cwd = process.cwd(), envFile, requireSecret = true } = {}) {
+  let fileVars = {};
+  if (envFile !== false) {
+    const path = resolve(cwd, envFile || '.env');
+    if (existsSync(path)) fileVars = parseEnv(readFileSync(path, 'utf8'));
+  }
+  const get = key => {
+    const v = env[key] !== undefined && env[key] !== '' ? env[key] : fileVars[key];
+    return typeof v === 'string' ? v.trim() : '';
+  };
+
+  const appSecret = get('APP_SECRET');
+  if (requireSecret && !appSecret) {
+    throw new ConfigError(`APP_SECRET is not set. Make one and put it in .env as APP_SECRET=<value>:\n  ${MAKE_SECRET}`);
+  }
+  if (requireSecret && appSecret.length < 32) {
+    throw new ConfigError(`APP_SECRET is too short (use at least 32 random characters). Make one with:\n  ${MAKE_SECRET}`);
+  }
+
+  const port = Number(get('PORT') || 8787);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new ConfigError('PORT must be a number between 0 and 65535.');
+  const tick = Number(get('TICK_SECONDS') || 60);
+  const timezone = get('TIMEZONE') || machineZone();
+  if (!validTimeZone(timezone)) throw new ConfigError(`TIMEZONE "${timezone}" is not a known IANA time zone (for example Europe/Berlin).`);
+  const publicBase = get('PUBLIC_MEDIA_BASE_URL');
+  if (publicBase && !/^https:\/\//i.test(publicBase) && !/^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(publicBase)) {
+    throw new ConfigError('PUBLIC_MEDIA_BASE_URL must start with https:// (plain http is accepted only for localhost, for testing).');
+  }
+  const publicPort = get('PUBLIC_PORT') ? Number(get('PUBLIC_PORT')) : null;
+  if (publicPort !== null && (!Number.isInteger(publicPort) || publicPort < 0 || publicPort > 65535)) throw new ConfigError('PUBLIC_PORT must be a number between 0 and 65535.');
+  const flag = (key, fallback) => {
+    const v = get(key).toLowerCase();
+    if (!v) return fallback;
+    if (['1', 'true', 'yes', 'on'].includes(v)) return true;
+    if (['0', 'false', 'no', 'off'].includes(v)) return false;
+    throw new ConfigError(`${key} must be true or false.`);
+  };
+  const privacy = get('TIKTOK_PRIVACY_LEVEL') || 'PUBLIC_TO_EVERYONE';
+  if (!TIKTOK_PRIVACY_LEVELS.includes(privacy)) throw new ConfigError(`TIKTOK_PRIVACY_LEVEL must be one of ${TIKTOK_PRIVACY_LEVELS.join(', ')}.`);
+
+  const tiktokRedirect = get('TIKTOK_REDIRECT_URI');
+  return {
+    appSecret,
+    uiToken: appSecret ? uiTokenFor(appSecret, get('UI_TOKEN')) : get('UI_TOKEN'),
+    host: get('HOST') || '127.0.0.1',
+    port,
+    publicHost: get('PUBLIC_HOST') || '127.0.0.1',
+    publicPort,
+    allowedHosts: get('ALLOWED_HOSTS').split(',').map(s => s.trim().toLowerCase()).filter(Boolean),
+    dataDir: resolve(cwd, get('DATA_DIR') || './data'),
+    mediaDir: resolve(cwd, get('MEDIA_DIR') || './media'),
+    publicMediaBaseUrl: publicBase ? trimSlash(publicBase) : '',
+    timezone,
+    tickSeconds: Number.isFinite(tick) && tick >= 5 ? tick : 60,
+    pauseMs: get('PAUSE_MS') ? Math.max(0, Number(get('PAUSE_MS')) || 0) : 5000,
+    meta: {
+      accessToken: get('META_ACCESS_TOKEN'),
+      pageId: get('META_PAGE_ID'),
+      igId: get('META_IG_ID'),
+      graphVersion: get('META_GRAPH_VERSION') || 'v27.0',
+      graphUrl: trimSlash(get('META_GRAPH_URL') || 'https://graph.facebook.com'),
+      ruploadUrl: trimSlash(get('META_RUPLOAD_URL') || 'https://rupload.facebook.com'),
+    },
+    tiktok: {
+      appId: get('TIKTOK_APP_ID'),
+      appSecret: get('TIKTOK_APP_SECRET'),
+      authUrl: get('TIKTOK_AUTH_URL'),
+      redirectUri: tiktokRedirect,
+      apiUrl: trimSlash(get('TIKTOK_API_URL') || 'https://business-api.tiktok.com'),
+      // Disclosure defaults; a post can override each one (post.tiktok).
+      aiGenerated: flag('TIKTOK_AI_GENERATED', false),
+      brandOrganic: flag('TIKTOK_BRAND_ORGANIC', false),
+      brandedContent: flag('TIKTOK_BRANDED_CONTENT', false),
+      privacyLevel: privacy,
+    },
+  };
+}
+
+/** Every secret value in the config, for scrubbing error text (add store.knownSecrets() for saved tokens). */
+export function secretsOf(config) {
+  return [config.appSecret, config.uiToken, config.meta?.accessToken, config.tiktok?.appSecret].filter(s => typeof s === 'string' && s);
+}
+
+export const instagramEnabled = c => Boolean(c.meta.accessToken && c.meta.igId);
+export const facebookEnabled = c => Boolean(c.meta.accessToken && c.meta.pageId);
+export const tiktokSetUp = c => Boolean(c.tiktok.appId && c.tiktok.appSecret);

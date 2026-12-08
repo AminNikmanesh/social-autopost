@@ -1,0 +1,30 @@
+{
+  "name": "social-autopost",
+  "version": "0.1.0",
+  "description": "Self-hosted scheduler that posts reels, photos and carousels to Instagram, Facebook Pages and TikTok through their official APIs, with a local web UI.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "social-autopost": "bin/cli.js"
+  },
+  "scripts": {
+    "start": "node bin/cli.js start",
+    "test": "node --test",
+    "check": "node bin/cli.js check"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "public/",
+    "examples/",
+    "docs/",
+    ".env.example",
+    "README.md",
+    "SKILL.md",
+    "LICENSE"
+  ],
+  "keywords": ["instagram", "facebook", "tiktok", "scheduler", "reels", "graph-api", "self-hosted"]
+}

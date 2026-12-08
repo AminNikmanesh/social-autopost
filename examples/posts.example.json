@@ -1,0 +1,42 @@
+{
+  "posts": [
+    {
+      "title": "Morning tips reel",
+      "status": "draft",
+      "at": "2027-01-05T17:00:00.000Z",
+      "networks": ["instagram", "facebook", "tiktok"],
+      "format": "reel",
+      "media": [{ "url": "https://cdn.example.com/media/morning-tips.mp4", "kind": "video" }],
+      "cover": { "url": "https://cdn.example.com/media/morning-tips-cover.jpg" },
+      "captions": {
+        "instagram": "Five quick tips for a calmer morning.\n\nWhich one will you try first?\n\n#morningroutine #tips",
+        "facebook": "Five quick tips for a calmer morning. Which one will you try first?"
+      },
+      "tiktok": { "caption": "Five quick tips for a calmer morning #morningroutine" }
+    },
+    {
+      "title": "Desk setup carousel",
+      "status": "draft",
+      "at": "2027-01-06T20:00:00.000Z",
+      "networks": ["instagram", "facebook"],
+      "format": "post",
+      "media": [
+        { "url": "https://cdn.example.com/media/desk-1.jpg", "kind": "image", "alt": "A tidy desk with a lamp and a plant" },
+        { "url": "https://cdn.example.com/media/desk-2.jpg", "kind": "image", "alt": "Cables tucked into a tray under the desk" },
+        { "url": "https://cdn.example.com/media/desk-3.jpg", "kind": "image", "alt": "A notebook and pen next to a keyboard" }
+      ],
+      "captions": {
+        "instagram": "Three small changes that made our desk easier to work at.\n\n#workspace #desksetup"
+      }
+    },
+    {
+      "title": "Weekend photo",
+      "status": "draft",
+      "at": "2027-01-09T16:00:00.000Z",
+      "networks": ["instagram", "tiktok"],
+      "format": "post",
+      "media": [{ "url": "https://cdn.example.com/media/weekend.jpg", "kind": "image", "alt": "A sunny park path" }],
+      "captions": { "instagram": "A slow walk is a good way to start the weekend." }
+    }
+  ]
+}

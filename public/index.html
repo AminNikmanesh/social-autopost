@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="ui-token" content="__UI_TOKEN__">
+  <meta name="color-scheme" content="light">
+  <title>social-autopost</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the schedule</a>
+
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <span class="brand-name">social-autopost</span>
+    </div>
+    <ul class="pills" id="pills" aria-label="Connections"></ul>
+    <div class="runbox">
+      <span id="lastRun" class="lastrun"></span>
+      <button type="button" id="runNow" class="btn">Run now</button>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Sections">
+    <button type="button" class="tab" data-tab="schedule" aria-current="page">Schedule</button>
+    <button type="button" class="tab" data-tab="settings">Settings</button>
+  </nav>
+
+  <div id="notice" class="notice" hidden>
+    <p id="noticeText"></p>
+    <button type="button" id="noticeClose" class="btn small ghost" aria-label="Dismiss message">Dismiss</button>
+  </div>
+
+  <main id="main" tabindex="-1">
+    <section id="schedule" class="view" aria-labelledby="range">
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="Schedule layout">
+          <button type="button" id="vWeek" aria-pressed="true">Week</button>
+          <button type="button" id="vList" aria-pressed="false">List</button>
+        </div>
+        <div class="weeknav">
+          <button type="button" id="prev" class="btn icon" aria-label="Previous week"><span aria-hidden="true">&#8249;</span></button>
+          <button type="button" id="today" class="btn">This week</button>
+          <button type="button" id="next" class="btn icon" aria-label="Next week"><span aria-hidden="true">&#8250;</span></button>
+          <h1 id="range" class="range"></h1>
+        </div>
+        <button type="button" id="newPost" class="btn primary">New post</button>
+      </div>
+      <div id="week" class="week" aria-live="off"></div>
+      <div id="list" class="list" hidden></div>
+      <p id="tzline" class="tzline"></p>
+    </section>
+
+    <section id="settings" class="view settings" aria-labelledby="setH" hidden>
+      <h1 id="setH" class="sr-only">Settings</h1>
+
+      <div class="panel">
+        <h2>Posting times</h2>
+        <p class="hint">Every time in the app is shown in this timezone. "Next free slot" puts a post in the first open slot below.</p>
+        <form id="settingsForm" class="stack" novalidate>
+          <div class="field">
+            <label for="tz">Timezone</label>
+            <input id="tz" name="tz" list="tzList" autocomplete="off" spellcheck="false" placeholder="Europe/Berlin" required>
+            <datalist id="tzList"></datalist>
+          </div>
+          <fieldset class="field">
+            <legend>Slots</legend>
+            <ul id="slotList" class="slotlist"></ul>
+            <p id="slotEmpty" class="hint" hidden>No slots yet. Without slots, every post needs its own time.</p>
+            <div><button type="button" id="addSlot" class="btn small">Add a slot</button></div>
+          </fieldset>
+          <div class="row">
+            <button type="submit" class="btn primary">Save settings</button>
+            <span id="setMsg" class="formmsg" role="status"></span>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2>TikTok</h2>
+        <p id="ttStatus" class="ttstatus"></p>
+        <ol class="steps">
+          <li>Open the connect link and approve access with the TikTok account you post to. The link works for 24 hours.</li>
+          <li>If TikTok sends you to a page that is not this app, copy that page's full address and paste it here.</li>
+        </ol>
+        <div class="row">
+          <button type="button" id="ttLink" class="btn">Open connect link</button>
+          <a id="ttLinkFallback" class="textlink" target="_blank" rel="noopener noreferrer" hidden>The link did not open? Use this one.</a>
+        </div>
+        <form id="ttForm" class="stack" novalidate>
+          <div class="field">
+            <label for="ttCode">Redirect address or code</label>
+            <input id="ttCode" name="ttCode" autocomplete="off" spellcheck="false" placeholder="https://example.com/tiktok/callback?auth_code=...&amp;state=...">
+          </div>
+          <div class="row">
+            <button type="submit" class="btn">Connect TikTok</button>
+            <span id="ttMsg" class="formmsg" role="status"></span>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2>Connections</h2>
+        <p class="hint">Asks Meta and TikTok which accounts this app can post to, and shows their limits. Tokens are never shown.</p>
+        <div class="row">
+          <button type="button" id="checkBtn" class="btn">Check connections</button>
+          <span id="checkMsg" class="formmsg" role="status"></span>
+        </div>
+        <div id="checkOut" class="checkout" hidden></div>
+        <p id="mediaBase" class="hint"></p>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="drawer" class="drawer" aria-labelledby="dTitle">
+    <div id="drawerBody" class="drawer-body"></div>
+  </dialog>
+
+  <dialog id="editor" class="sheet" aria-labelledby="fTitle">
+    <form id="postForm" class="postform" novalidate>
+      <div class="sheet-head">
+        <h2 id="fTitle">New post</h2>
+        <button type="button" class="btn small ghost" data-close aria-label="Close the form">Close</button>
+      </div>
+
+      <div class="field">
+        <label for="fTitleInput">Title <span class="opt">for you, not posted</span></label>
+        <input id="fTitleInput" name="title" required maxlength="200" autocomplete="off">
+      </div>
+
+      <fieldset class="field">
+        <legend>Post to</legend>
+        <div class="checks" id="fNets">
+          <label class="check"><input type="checkbox" name="net" value="instagram"> <span>Instagram</span> <small data-net-hint="instagram"></small></label>
+          <label class="check"><input type="checkbox" name="net" value="facebook"> <span>Facebook</span> <small data-net-hint="facebook"></small></label>
+          <label class="check"><input type="checkbox" name="net" value="tiktok"> <span>TikTok</span> <small data-net-hint="tiktok"></small></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend>Format</legend>
+        <div class="checks">
+          <label class="check"><input type="radio" name="format" value="reel" checked> <span>Reel</span> <small>one video</small></label>
+          <label class="check"><input type="radio" name="format" value="post"> <span>Photo post</span> <small>1 to 10 images</small></label>
+        </div>
+      </fieldset>
+
+      <div class="field">
+        <label for="fMedia">Media, one per line</label>
+        <textarea id="fMedia" name="media" rows="3" spellcheck="false" aria-describedby="fMediaHint" placeholder="https://media.example.com/morning-tips.mp4"></textarea>
+        <p id="fMediaHint" class="hint">A public https address, or a file name in your media folder. Instagram images must be JPEG.</p>
+      </div>
+
+      <div class="field" id="coverField">
+        <label for="fCover">Cover image address <span class="opt">optional, JPEG</span></label>
+        <input id="fCover" name="cover" spellcheck="false" autocomplete="off" placeholder="https://media.example.com/morning-tips-cover.jpg">
+      </div>
+
+      <div class="field">
+        <label for="fCapIg">Caption</label>
+        <textarea id="fCapIg" name="capIg" rows="4" maxlength="2200" aria-describedby="fCapIgCount"></textarea>
+        <p id="fCapIgCount" class="hint count">0 / 2200</p>
+      </div>
+      <details class="more" id="fMore">
+        <summary>Different captions for Facebook or TikTok</summary>
+        <div class="field">
+          <label for="fCapFb">Facebook caption <span class="opt">empty uses the caption above</span></label>
+          <textarea id="fCapFb" name="capFb" rows="3"></textarea>
+        </div>
+        <div class="field">
+          <label for="fCapTt">TikTok caption <span class="opt">empty uses a shortened caption above</span></label>
+          <textarea id="fCapTt" name="capTt" rows="3" maxlength="2200"></textarea>
+        </div>
+      </details>
+
+      <fieldset class="field" id="fTtOpts">
+        <legend>TikTok labels</legend>
+        <p class="hint">TikTok asks you to label these honestly. Defaults come from your settings file.</p>
+        <div class="checks">
+          <label class="check"><input type="checkbox" name="ttAi"> <span>Made with AI (AI-generated content)</span></label>
+          <label class="check"><input type="checkbox" name="ttBrandOrganic"> <span>Promotes my own brand or business</span></label>
+          <label class="check"><input type="checkbox" name="ttBranded"> <span>Paid partnership (branded content)</span></label>
+        </div>
+        <label for="fTtPrivacy">Who can see a TikTok photo post</label>
+        <select id="fTtPrivacy" name="ttPrivacy">
+          <option value="">Default from settings</option>
+          <option value="PUBLIC_TO_EVERYONE">Everyone</option>
+          <option value="MUTUAL_FOLLOW_FRIENDS">Friends</option>
+          <option value="FOLLOWER_OF_CREATOR">Followers</option>
+          <option value="SELF_ONLY">Only me</option>
+        </select>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend>When</legend>
+        <div class="checks">
+          <label class="check" id="fSlotOpt"><input type="radio" name="when" value="slot" checked> <span>Next free slot</span></label>
+          <label class="check"><input type="radio" name="when" value="at"> <span>At a set time</span></label>
+        </div>
+        <div class="field inline" id="fAtWrap" hidden>
+          <label for="fAt">Date and time <span class="opt" id="fAtTz"></span></label>
+          <input id="fAt" name="at" type="datetime-local" step="60">
+        </div>
+      </fieldset>
+
+      <p id="fError" class="formerror" role="alert" hidden></p>
+
+      <div class="sheet-foot">
+        <button type="button" class="btn ghost" data-close>Cancel</button>
+        <span class="grow"></span>
+        <button type="submit" class="btn" value="draft" id="fDraft">Save as draft</button>
+        <button type="submit" class="btn primary" value="schedule" id="fSchedule">Save and schedule</button>
+        <button type="submit" class="btn primary" value="save" id="fSave" hidden>Save changes</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
