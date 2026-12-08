@@ -3,6 +3,7 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { uiTokenFor } from './crypto.js';
 
 export class ConfigError extends Error {}
@@ -52,13 +53,18 @@ export function validTimeZone(tz) {
   }
 }
 
+// The app's own folder. .env, data/ and media/ are found from here (or from
+// SOCIAL_AUTOPOST_HOME), so the CLI works from any working directory, as it
+// does when Claude runs it as a skill.
+export const APP_HOME = fileURLToPath(new URL('..', import.meta.url));
+
 const trimSlash = s => String(s).replace(/\/+$/, '');
 
 /**
  * Build the config object.
  * @param {{ env?: Record<string,string|undefined>, cwd?: string, envFile?: string|false, requireSecret?: boolean }} [opts]
  */
-export function loadConfig({ env = process.env, cwd = process.cwd(), envFile, requireSecret = true } = {}) {
+export function loadConfig({ env = process.env, cwd = env.SOCIAL_AUTOPOST_HOME || APP_HOME, envFile, requireSecret = true } = {}) {
   let fileVars = {};
   if (envFile !== false) {
     const path = resolve(cwd, envFile || '.env');

@@ -65,7 +65,7 @@ You can set up only the networks you use.
 ## Quick start
 
 ```sh
-git clone https://github.com/<you>/social-autopost.git
+git clone https://github.com/AminNikmanesh/social-autopost.git
 cd social-autopost
 cp .env.example .env
 ```
