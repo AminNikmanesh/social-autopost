@@ -11,6 +11,9 @@ each network's official API. A local web page shows the week, what went out, and
 and why. It has no runtime dependencies and no build step, and it can also be driven by
 Claude Code as a skill.
 
+**Tested on real accounts:** photo posts to an Instagram business account and a Facebook Page,
+end to end (December 2026). Reels and TikTok so far only against the test mocks.
+
 ![Demo](docs/demo.gif)
 
 ## Why
@@ -248,7 +251,8 @@ npm test
 ```
 
 The tests use local mock servers for the Meta and TikTok APIs. They never call the real
-networks.
+networks. Photo posting to Instagram and a Facebook Page has also been checked on real
+accounts.
 GitHub Actions runs them on Node 20, 22 and 24. [CONTRIBUTING.md](CONTRIBUTING.md) explains
 how the mock servers work.
 

@@ -35,13 +35,25 @@ export function parseEnv(text) {
   return out;
 }
 
-const machineZone = () => {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-  } catch {
-    return 'UTC';
+/**
+ * The machine's time zone. Some Node builds (seen on Windows) report none, so try TZ next,
+ * then a fixed zone from the current UTC offset (for example Etc/GMT+8 for UTC-8; it does not
+ * follow daylight saving, so `guessed` is true and the app asks for TIMEZONE in .env).
+ * @returns {{ zone: string, guessed: boolean }}
+ */
+export function machineZone({ env = process.env, resolved, offsetMinutes = new Date().getTimezoneOffset() } = {}) {
+  if (resolved === undefined) {
+    try { resolved = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { resolved = ''; }
   }
-};
+  if (validTimeZone(resolved)) return { zone: resolved, guessed: false };
+  if (validTimeZone(env.TZ)) return { zone: env.TZ, guessed: false };
+  if (offsetMinutes === 0) return { zone: 'UTC', guessed: true };
+  if (Number.isInteger(offsetMinutes) && offsetMinutes % 60 === 0 && Math.abs(offsetMinutes) <= 720) {
+    const hours = offsetMinutes / 60; // getTimezoneOffset is positive west of UTC, like Etc/GMT+N
+    return { zone: `Etc/GMT${hours > 0 ? '+' : '-'}${Math.abs(hours)}`, guessed: true };
+  }
+  return { zone: 'UTC', guessed: true };
+}
 
 export function validTimeZone(tz) {
   if (typeof tz !== 'string' || !tz) return false;
@@ -86,7 +98,8 @@ export function loadConfig({ env = process.env, cwd = env.SOCIAL_AUTOPOST_HOME |
   const port = Number(get('PORT') || 8787);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new ConfigError('PORT must be a number between 0 and 65535.');
   const tick = Number(get('TICK_SECONDS') || 60);
-  const timezone = get('TIMEZONE') || machineZone();
+  const detected = get('TIMEZONE') ? null : machineZone({ env });
+  const timezone = get('TIMEZONE') || detected.zone;
   if (!validTimeZone(timezone)) throw new ConfigError(`TIMEZONE "${timezone}" is not a known IANA time zone (for example Europe/Berlin).`);
   const publicBase = get('PUBLIC_MEDIA_BASE_URL');
   if (publicBase && !/^https:\/\//i.test(publicBase) && !/^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(publicBase)) {
@@ -117,6 +130,7 @@ export function loadConfig({ env = process.env, cwd = env.SOCIAL_AUTOPOST_HOME |
     mediaDir: resolve(cwd, get('MEDIA_DIR') || './media'),
     publicMediaBaseUrl: publicBase ? trimSlash(publicBase) : '',
     timezone,
+    timezoneGuessed: Boolean(detected?.guessed),
     tickSeconds: Number.isFinite(tick) && tick >= 5 ? tick : 60,
     pauseMs: get('PAUSE_MS') ? Math.max(0, Number(get('PAUSE_MS')) || 0) : 5000,
     meta: {

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { makeState, safeEqual, seal, uiTokenFor, unseal, verifyState } from '../src/crypto.js';
 import { bioLine, tiktokCaption } from '../src/caption.js';
 import { nextFreeSlot, zonedTime } from '../src/slots.js';
-import { ConfigError, loadConfig, parseEnv } from '../src/config.js';
+import { ConfigError, loadConfig, machineZone, parseEnv } from '../src/config.js';
 import { clip, scrub } from '../src/util.js';
 
 const SECRET = 'unit-secret-0123456789abcdef-0123';
@@ -216,4 +216,15 @@ test('one-time OAuth states in the store', async () => {
   } finally {
     removeDir(dir);
   }
+});
+
+test('machineZone: the reported zone, then TZ, then a fixed zone from the UTC offset', () => {
+  assert.deepEqual(machineZone({ env: {}, resolved: 'Europe/Berlin', offsetMinutes: -60 }), { zone: 'Europe/Berlin', guessed: false });
+  assert.deepEqual(machineZone({ env: { TZ: 'Asia/Tokyo' }, resolved: '', offsetMinutes: -540 }), { zone: 'Asia/Tokyo', guessed: false });
+  assert.deepEqual(machineZone({ env: {}, resolved: '', offsetMinutes: 480 }), { zone: 'Etc/GMT+8', guessed: true });
+  assert.deepEqual(machineZone({ env: {}, resolved: '', offsetMinutes: -120 }), { zone: 'Etc/GMT-2', guessed: true });
+  assert.deepEqual(machineZone({ env: {}, resolved: '', offsetMinutes: 0 }), { zone: 'UTC', guessed: true });
+  assert.deepEqual(machineZone({ env: {}, resolved: '', offsetMinutes: -330 }), { zone: 'UTC', guessed: true });
+  const c = loadConfig({ env: { APP_SECRET: 'x'.repeat(32), TIMEZONE: 'UTC' }, envFile: false });
+  assert.equal(c.timezoneGuessed, false);
 });

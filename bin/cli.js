@@ -108,6 +108,9 @@ async function main() {
       console.log(`social-autopost is running: http://${config.host === '0.0.0.0' ? '127.0.0.1' : config.host}:${port}/`);
       if (publicServer) console.log(`Public listener (only /media/ and /tiktok/callback): ${config.publicHost}:${publicServer.address().port}`);
       console.log(`Time zone ${settings.timezone}, publishing every ${config.tickSeconds} s. Ctrl+C to stop.`);
+      if (config.timezoneGuessed) {
+        console.error(`Note: this machine did not report its time zone, so ${config.timezone} was guessed from the clock (it does not follow daylight saving). Set TIMEZONE in .env, for example TIMEZONE=America/New_York.`);
+      }
       const stop = () => {
         scheduler.stop();
         store.releaseRunLock();

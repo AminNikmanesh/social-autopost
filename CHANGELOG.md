@@ -7,6 +7,10 @@ versioning.
 
 - A CI workflow that runs the tests on Node 20, 22 and 24.
 - Issue forms, a pull request template, `CONTRIBUTING.md` and `SECURITY.md`.
+- When Node reports no time zone (seen on Windows), the app tries `TZ`, then a fixed zone
+  from the clock's UTC offset, and says at start to set `TIMEZONE` in `.env`. Before, it
+  fell back to UTC without a word.
+- Photo posting to Instagram and a Facebook Page checked on real accounts.
 
 ## 0.1.0 - 2026-12-08
 
