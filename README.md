@@ -1,12 +1,40 @@
 # social-autopost
 
+[![CI](https://github.com/AminNikmanesh/social-autopost/actions/workflows/test.yml/badge.svg)](https://github.com/AminNikmanesh/social-autopost/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Node >=20](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](https://nodejs.org/)
+[![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](package.json)
+
 social-autopost is a small scheduler you run on your own computer or server. It posts reels,
 photos and carousels to Instagram, Facebook Pages and TikTok at the times you pick, through
 each network's official API. A local web page shows the week, what went out, and what failed
 and why. It has no runtime dependencies and no build step, and it can also be driven by
 Claude Code as a skill.
 
-![Schedule view](docs/screenshot.png)
+![Demo](docs/demo.gif)
+
+## Why
+
+- **Free and self-hosted.** No monthly fee, no post caps of its own and no per-seat pricing.
+  Your posts, tokens and schedule stay on your machine.
+- **Posts to TikTok directly** through TikTok's Accounts API, not as a draft or a reminder on
+  your phone. Most open tools can't do this. You need your own TikTok developer app with
+  Accounts API access ([docs/tiktok-setup.md](docs/tiktok-setup.md)).
+- **Careful about double posts.** Every step is saved before the next one starts. If a publish
+  call gets no answer, the app looks the post up or asks you to check, instead of sending it
+  again.
+- **Zero dependencies.** Plain Node.js, no build step, nothing to `npm install`.
+- **Readable code.** A few small files you can read in an afternoon. See
+  [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+- **Works as a Claude Code skill.** Ask Claude what's scheduled, or to retry a failed post.
+
+| | social-autopost | typical hosted scheduler |
+|---|---|---|
+| Cost | Free (your own computer or server) | Monthly subscription, often per seat or per account |
+| Post limits | Only the networks' own API limits | Plan limits on posts or scheduled posts, plus the networks' limits |
+| Your data | Stays on your machine; tokens sealed at rest | Stored on the vendor's servers |
+| TikTok direct post | Yes, through your own approved TikTok app | Depends on the service |
+| Open source | Yes, MIT | Usually not |
 
 ## Features
 
@@ -111,6 +139,8 @@ https address. A file on `localhost` or your home network will not work.
   and size.
 
 ## The web UI
+
+![Schedule view](docs/screenshot.png)
 
 - **Header:** a pill per network (green connected, grey not set up, red a problem), the last
   run, and a "Run now" button.
@@ -219,6 +249,22 @@ npm test
 
 The tests use local mock servers for the Meta and TikTok APIs. They never call the real
 networks.
+GitHub Actions runs them on Node 20, 22 and 24. [CONTRIBUTING.md](CONTRIBUTING.md) explains
+how the mock servers work.
+
+## Roadmap
+
+- A Docker image
+- Threads
+- YouTube Shorts
+- LinkedIn
+- More than one account per network in one install
+- Dark mode for the web UI
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems
+privately, as described in [SECURITY.md](SECURITY.md).
+
+If it saves you time, a star on GitHub helps other people find it.
 
 ## License
 

@@ -4,6 +4,14 @@
   "description": "Self-hosted scheduler that posts reels, photos and carousels to Instagram, Facebook Pages and TikTok through their official APIs, with a local web UI.",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AminNikmanesh/social-autopost.git"
+  },
+  "bugs": {
+    "url": "https://github.com/AminNikmanesh/social-autopost/issues"
+  },
+  "homepage": "https://github.com/AminNikmanesh/social-autopost#readme",
   "bin": {
     "social-autopost": "bin/cli.js"
   },

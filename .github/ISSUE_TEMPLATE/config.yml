@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Setup help (README)
+    url: https://github.com/AminNikmanesh/social-autopost#quick-start
+    about: Quick start, media hosting, the web UI, the CLI and limits.
+  - name: Instagram and Facebook setup
+    url: https://github.com/AminNikmanesh/social-autopost/blob/main/docs/meta-setup.md
+    about: Meta developer app, token, Page and Instagram account.
+  - name: TikTok setup
+    url: https://github.com/AminNikmanesh/social-autopost/blob/main/docs/tiktok-setup.md
+    about: TikTok API for Business, Accounts API access, connecting and verifying your media domain.
+  - name: Report a security problem
+    url: https://github.com/AminNikmanesh/social-autopost/security/advisories/new
+    about: Please report security problems privately, not as a public issue.

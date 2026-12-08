@@ -1,0 +1,47 @@
+name: Feature request
+description: Suggest an idea or a change.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the [Roadmap](https://github.com/AminNikmanesh/social-autopost#roadmap) and open issues first. Your idea may already be there.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you would like
+      description: How should it work? A CLI command, a UI change, a new setting?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options:
+        - Instagram
+        - Facebook Page
+        - TikTok
+        - A new network
+        - Web UI
+        - CLI or Claude Code skill
+        - Scheduling and slots
+        - Setup and docs
+        - Something else
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Other options you thought about
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Can you help?
+      options:
+        - label: I'd like to open a pull request for this (see CONTRIBUTING.md).
