@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { makeState, safeEqual, seal, uiTokenFor, unseal, verifyState } from '../src/crypto.js';
 import { bioLine, tiktokCaption } from '../src/caption.js';
 import { nextFreeSlot, zonedTime } from '../src/slots.js';
-import { ConfigError, loadConfig, machineZone, parseEnv } from '../src/config.js';
+import { ConfigError, loadConfig, machineZone, normalizeTimeZone, parseEnv } from '../src/config.js';
 import { clip, scrub } from '../src/util.js';
 
 const SECRET = 'unit-secret-0123456789abcdef-0123';
@@ -227,4 +227,23 @@ test('machineZone: the reported zone, then TZ, then a fixed zone from the UTC of
   assert.deepEqual(machineZone({ env: {}, resolved: '', offsetMinutes: -330 }), { zone: 'UTC', guessed: true });
   const c = loadConfig({ env: { APP_SECRET: 'x'.repeat(32), TIMEZONE: 'UTC' }, envFile: false });
   assert.equal(c.timezoneGuessed, false);
+});
+
+test('a fixed offset is accepted as a time zone and never shifts with the seasons', () => {
+  assert.equal(normalizeTimeZone('UTC-7'), 'Etc/GMT+7');
+  assert.equal(normalizeTimeZone(' gmt+2 '), 'Etc/GMT-2');
+  assert.equal(normalizeTimeZone('-07:00'), 'Etc/GMT+7');
+  assert.equal(normalizeTimeZone('UTC+0'), 'UTC');
+  assert.equal(normalizeTimeZone('UTC+5:30'), '+05:30');
+  assert.equal(normalizeTimeZone('+0530'), '+05:30');
+  assert.equal(normalizeTimeZone('Europe/Berlin'), 'Europe/Berlin');
+  assert.equal(normalizeTimeZone('UTC'), 'UTC');
+  assert.equal(normalizeTimeZone('UTC-99'), 'UTC-99');
+  const c = loadConfig({ env: { APP_SECRET: 'x'.repeat(32), TIMEZONE: 'UTC-7' }, envFile: false });
+  assert.equal(c.timezone, 'Etc/GMT+7');
+  assert.throws(() => loadConfig({ env: { APP_SECRET: 'x'.repeat(32), TIMEZONE: 'UTC-99' }, envFile: false }), ConfigError);
+  // 09:00 at UTC-7 is 16:00 UTC in winter and in summer alike.
+  assert.equal(new Date(zonedTime(2027, 1, 5, 9, 0, c.timezone)).toISOString(), '2027-01-05T16:00:00.000Z');
+  assert.equal(new Date(zonedTime(2027, 7, 5, 9, 0, c.timezone)).toISOString(), '2027-07-05T16:00:00.000Z');
+  assert.equal(nextFreeSlot({ slots: ['09:00'], timezone: c.timezone, now: Date.parse('2027-01-05T10:00:00Z') }), '2027-01-05T16:00:00.000Z');
 });

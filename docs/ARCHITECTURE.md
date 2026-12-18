@@ -177,7 +177,8 @@ never logged, saved in posts, or sent to the UI.
 
 `settings.slots` holds wall-clock times like `"08:30"`. `nextFreeSlot` returns the first slot
 at least 30 minutes from now that no non-draft post uses within one minute. Zone math uses
-`Intl`, so daylight-saving changes are handled: a slot inside a spring-forward gap is skipped
+`Intl`, so daylight-saving changes are handled (a fixed offset such as `UTC-7` is stored as
+`Etc/GMT+7`, for machines whose Node zone data is out of date): a slot inside a spring-forward gap is skipped
 that day, and a repeated time on a fall-back day uses the first one.
 
 ## HTTP API
@@ -186,7 +187,7 @@ All JSON, all under `/api`, and every request needs the header `x-ui-token` (see
 
 | method + path | does |
 |---|---|
-| `GET /api/status` | `{ version, timezone, now, networks: { instagram: {enabled, ready, account?}, facebook: {enabled, ready, account?}, tiktok: {enabled, connected, username?, connectedUntil?, defaults} }, scheduler: { tickSeconds, lastRun, lastResult, running }, publicMediaBase }` |
+| `GET /api/status` | `{ version, timezone, now, clock, networks: { instagram: {enabled, ready, account?}, facebook: {enabled, ready, account?}, tiktok: {enabled, connected, username?, connectedUntil?, defaults} }, scheduler: { tickSeconds, lastRun, lastResult, running }, publicMediaBase }` |
 | `GET /api/posts?from=&to=&status=` | `{ posts }` sorted by `at`; `status` may be a comma list |
 | `POST /api/posts` | create; `at` optional (next free slot, 400 if there are no slots); status `draft` by default; validated -> `201 { post }` or `400 { error }` |
 | `GET /api/posts/:id` | `{ post }` |

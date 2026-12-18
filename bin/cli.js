@@ -4,7 +4,7 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { ConfigError, loadConfig, validTimeZone } from '../src/config.js';
+import { ConfigError, loadConfig, normalizeTimeZone, validTimeZone } from '../src/config.js';
 import { metaCheck } from '../src/meta.js';
 import { ValidationError, hasStarted, validatePost } from '../src/posts.js';
 import { createScheduler } from '../src/scheduler.js';
@@ -31,7 +31,7 @@ Usage: social-autopost <command> [options]
   tiktok-link                    the link to connect the TikTok account
   tiktok-code <code-or-url>      finish connecting with the code or the whole redirect URL
   tiktok-verify [--prefix]       verify PUBLIC_MEDIA_BASE_URL's domain (or URL prefix) with TikTok
-  slots [--set 09:00,12:00] [--timezone Area/City]
+  slots [--set 09:00,12:00] [--timezone Area/City | UTC-7]
 
 Options: --json  machine-readable output`;
 
@@ -73,6 +73,13 @@ async function main() {
     const two = n => String(n).padStart(2, '0');
     return `${w.year}-${two(w.month)}-${two(w.day)} ${two(w.hour)}:${two(w.minute)}`;
   };
+  // What the app believes the time is. Node's own zone data can be older than a region's
+  // latest clock rules, so this is printed for the user to compare with their clock.
+  const clock = tz => {
+    const w = wallClock(Date.now(), tz);
+    return `${String(w.hour).padStart(2, '0')}:${String(w.minute).padStart(2, '0')}`;
+  };
+  const clockNote = tz => `It is now ${clock(tz)} in ${tz}. If your clock shows another hour, set a fixed offset, for example: slots --timezone UTC-7`;
   // Read-check-write one post in a single step (store.updatePost).
   const change = async (id, fn) => {
     if (!id) throw new UserError('Give a post id (see `social-autopost list`).');
@@ -108,6 +115,7 @@ async function main() {
       console.log(`social-autopost is running: http://${config.host === '0.0.0.0' ? '127.0.0.1' : config.host}:${port}/`);
       if (publicServer) console.log(`Public listener (only /media/ and /tiktok/callback): ${config.publicHost}:${publicServer.address().port}`);
       console.log(`Time zone ${settings.timezone}, publishing every ${config.tickSeconds} s. Ctrl+C to stop.`);
+      console.log(clockNote(settings.timezone));
       if (config.timezoneGuessed) {
         console.error(`Note: this machine did not report its time zone, so ${config.timezone} was guessed from the clock (it does not follow daylight saving). Set TIMEZONE in .env, for example TIMEZONE=America/New_York.`);
       }
@@ -265,12 +273,13 @@ async function main() {
         next.slots = normalizeSlots(list);
       }
       if (opt.timezone !== undefined) {
-        if (!validTimeZone(opt.timezone)) throw new UserError(`Unknown time zone: ${opt.timezone}`);
-        next.timezone = opt.timezone;
+        const zone = normalizeTimeZone(String(opt.timezone));
+        if (!validTimeZone(zone)) throw new UserError(`Unknown time zone: ${opt.timezone}. Use an IANA name (Europe/Berlin) or a fixed offset (UTC-7).`);
+        next.timezone = zone;
       }
       const s = Object.keys(next).length ? await store.putSettings(next) : await store.getSettings();
       const free = nextFreeSlot({ slots: s.slots, timezone: s.timezone, posts: await store.listPosts() });
-      out({ ...s, nextFree: free }, `time zone: ${s.timezone}\nslots: ${s.slots.join(', ') || '(none)'}\nnext free: ${free ? when(free) : '-'}`);
+      out({ ...s, nextFree: free, clock: clock(s.timezone) }, `time zone: ${s.timezone}\n${clockNote(s.timezone)}\nslots: ${s.slots.join(', ') || '(none)'}\nnext free: ${free ? when(free) : '-'}`);
       return;
     }
 

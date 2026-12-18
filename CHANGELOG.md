@@ -5,6 +5,11 @@ versioning.
 
 ## Unreleased
 
+- A fixed offset such as `UTC-7` or `UTC+5:30` is accepted as the time zone (in `.env`,
+  `slots --timezone` and Settings). Use it when Node's built-in zone data is older than
+  your region's clock rules, which made slots an hour off for part of the year.
+- `start`, `slots` and the Settings page show the time the app believes it is, so a wrong
+  hour is easy to spot. `GET /api/status` and `slots --json` carry it as `clock`.
 - A CI workflow that runs the tests on Node 20, 22 and 24.
 - Issue forms, a pull request template, `CONTRIBUTING.md` and `SECURITY.md`.
 - When Node reports no time zone (seen on Windows), the app tries `TZ`, then a fixed zone

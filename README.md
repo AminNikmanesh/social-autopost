@@ -211,6 +211,24 @@ at a post's time and is not back within 60 minutes, that post is skipped and mar
 To keep it running, use a process manager, a system service, or a scheduled task that runs
 `node bin/cli.js run` every few minutes.
 
+## If posts go out an hour off
+
+Slot times are worked out with the time zone data built into Node. When a region changes its
+clock rules (for example, stops switching between summer and winter time), a Node release
+from before the change still uses the old rules, so for part of the year the app is an hour
+off. Your computer's clock and your browser can be right while Node is wrong.
+
+To check, run `node bin/cli.js slots`: it prints the time the app believes it is. The
+Settings page shows the same. If that is not what your clock shows, either update Node or
+set a fixed offset, which never shifts with the seasons:
+
+```sh
+node bin/cli.js slots --timezone UTC-7
+```
+
+`TIMEZONE=UTC-7` in `.env` and the Timezone box in Settings take the same form (`UTC-7`,
+`UTC+5:30`, `-07:00`). A zone set in Settings or with `slots --timezone` wins over `.env`.
+
 ## Limits
 
 - Instagram allows 100 posts through the API per account in 24 hours. Carousels count as one.

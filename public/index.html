@@ -61,10 +61,11 @@
       <div class="panel">
         <h2>Posting times</h2>
         <p class="hint">Every time in the app is shown in this timezone. "Next free slot" puts a post in the first open slot below.</p>
+        <p class="hint" id="tzClock" aria-live="polite"></p>
         <form id="settingsForm" class="stack" novalidate>
           <div class="field">
             <label for="tz">Timezone</label>
-            <input id="tz" name="tz" list="tzList" autocomplete="off" spellcheck="false" placeholder="Europe/Berlin" required>
+            <input id="tz" name="tz" list="tzList" autocomplete="off" spellcheck="false" placeholder="Europe/Berlin or UTC-7" required>
             <datalist id="tzList"></datalist>
           </div>
           <fieldset class="field">

@@ -91,6 +91,18 @@ function fmt(opts, locale) {
   return f;
 }
 
+/* "UTC-7", "GMT+5:30", "-07:00" -> a zone name Intl knows (same rule as the server). */
+function normalizeTz(tz) {
+  const name = String(tz || '').trim();
+  const m = /^(?:UTC|GMT)?\s*([+-])(\d{1,2})(?::?(\d{2}))?$/i.exec(name);
+  if (!m) return name;
+  const hours = Number(m[2]);
+  const minutes = Number(m[3] || 0);
+  if (hours > 14 || minutes > 59) return name;
+  if (minutes === 0) return hours === 0 ? 'UTC' : `Etc/GMT${m[1] === '+' ? '-' : '+'}${hours}`;
+  return `${m[1]}${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
+
 function validTz(tz) {
   if (!tz) return false;
   try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch { return false; }
@@ -822,8 +834,17 @@ function slotRow(value = '') {
 }
 function slotEmpty() { $('#slotEmpty').hidden = $('#slotList').children.length > 0; }
 
+/* The server's idea of "now" in the posting zone, for the user to compare with their clock. */
+function renderTzClock() {
+  const el = $('#tzClock');
+  if (!el) return;
+  const c = S.status?.clock;
+  el.textContent = c ? `The app's clock says ${c} in this timezone. If your clock shows another hour, enter a fixed offset instead, like UTC-7.` : '';
+}
+
 function renderSettings() {
   $('#tz').value = S.settings?.timezone || S.tz;
+  renderTzClock();
   const list = $('#slotList');
   list.replaceChildren(...(S.settings?.slots || []).map((s) => slotRow(s)));
   slotEmpty();
@@ -862,8 +883,8 @@ $('#addSlot').addEventListener('click', () => {
 $('#settingsForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const msg = $('#setMsg');
-  const tz = $('#tz').value.trim();
-  if (!validTz(tz)) { msg.dataset.kind = 'bad'; msg.textContent = `"${tz}" is not a timezone name. Pick one from the list, like Europe/Berlin.`; $('#tz').focus(); return; }
+  const tz = normalizeTz($('#tz').value);
+  if (!validTz(tz)) { msg.dataset.kind = 'bad'; msg.textContent = `"${$('#tz').value.trim()}" is not a timezone name. Pick one from the list, like Europe/Berlin, or enter a fixed offset like UTC-7.`; $('#tz').focus(); return; }
   const slots = [...new Set([...$('#slotList').querySelectorAll('input')].map((i) => i.value).filter(Boolean))].sort();
   try {
     const r = await api('PUT', '/settings', { timezone: tz, slots });

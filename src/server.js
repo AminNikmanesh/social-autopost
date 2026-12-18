@@ -11,11 +11,11 @@ import { createServer as createHttpServer } from 'node:http';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { facebookEnabled, instagramEnabled, secretsOf, validTimeZone } from './config.js';
+import { facebookEnabled, instagramEnabled, normalizeTimeZone, secretsOf, validTimeZone } from './config.js';
 import { safeEqual } from './crypto.js';
 import { metaCheck } from './meta.js';
 import { ValidationError, hasStarted, publicPost, validatePost } from './posts.js';
-import { nextFreeSlot, normalizeSlots, validSlot } from './slots.js';
+import { nextFreeSlot, normalizeSlots, validSlot, wallClock } from './slots.js';
 import { TikTokError, codeFromInput, connectLink, exchangeCode, takeState, tiktokCheck, tiktokConfigured } from './tiktok.js';
 import { START_WITHIN_MS } from './publisher.js';
 import { NETWORKS, SAFE_MEDIA_NAME, clip, record, scrub } from './util.js';
@@ -346,10 +346,14 @@ export function createServer(ctx) {
     // The label defaults new posts start from (TIKTOK_AI_GENERATED, ...).
     const { aiGenerated, brandOrganic, brandedContent, privacyLevel } = config.tiktok;
     tt.defaults = { aiGenerated, brandOrganic, brandedContent, privacyLevel };
+    // The server's own wall clock in the posting zone ("HH:MM"). Node's zone data can lag a
+    // region's latest clock rules; the UI shows this so the user can compare with their clock.
+    const wall = wallClock(now(), settings.timezone);
     return {
       version: VERSION,
       timezone: settings.timezone,
       now: new Date(now()).toISOString(),
+      clock: `${String(wall.hour).padStart(2, '0')}:${String(wall.minute).padStart(2, '0')}`,
       networks: { instagram: ig, facebook: fb, tiktok: tt },
       scheduler: scheduler ? scheduler.status() : { tickSeconds: config.tickSeconds, lastRun: null, lastResult: null, running: false },
       publicMediaBase: config.publicMediaBaseUrl || null,
@@ -479,8 +483,9 @@ export function createServer(ctx) {
         if (!body) throw new HttpError(400, 'The body must be a JSON object.');
         const next = {};
         if ('timezone' in body) {
-          if (!validTimeZone(body.timezone)) throw new HttpError(400, 'timezone must be an IANA zone such as Europe/Berlin.');
-          next.timezone = body.timezone;
+          const zone = normalizeTimeZone(body.timezone);
+          if (!validTimeZone(zone)) throw new HttpError(400, 'timezone must be an IANA zone such as Europe/Berlin, or a fixed offset such as UTC-7.');
+          next.timezone = zone;
         }
         if ('slots' in body) {
           if (!Array.isArray(body.slots) || body.slots.some(s => !validSlot(s))) throw new HttpError(400, 'slots must be a list of "HH:MM" times (24-hour).');

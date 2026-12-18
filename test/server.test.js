@@ -182,6 +182,8 @@ test('create without "at": next free slot, or 400 when there are no slots', asyn
   assert.deepEqual(put.json, { timezone: 'Europe/Berlin', slots: ['09:00', '18:00'] });
   assert.equal((await api('PUT', '/settings', { slots: ['9am'] })).status, 400);
   assert.equal((await api('PUT', '/settings', { timezone: 'Nowhere/Land' })).status, 400);
+  assert.deepEqual((await api('PUT', '/settings', { timezone: 'UTC-7' })).json.timezone, 'Etc/GMT+7');
+  assert.match((await api('GET', '/status')).json.clock, /^\d\d:\d\d$/);
   const a = await api('POST', '/posts', newPost({ at: undefined, status: 'scheduled' }));
   assert.equal(a.status, 201);
   const b = await api('POST', '/posts', newPost({ at: undefined, status: 'scheduled' }));

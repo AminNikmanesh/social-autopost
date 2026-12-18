@@ -55,6 +55,26 @@ export function machineZone({ env = process.env, resolved, offsetMinutes = new D
   return { zone: 'UTC', guessed: true };
 }
 
+/**
+ * A fixed offset written the way people write it ("UTC-7", "GMT+5:30", "-07:00") as a zone
+ * name Intl knows: Etc/GMT+7 for whole hours (note the flipped sign), "+05:30" otherwise.
+ * Anything else comes back trimmed and unchanged.
+ */
+export function normalizeTimeZone(tz) {
+  if (typeof tz !== 'string') return tz;
+  const name = tz.trim();
+  const m = /^(?:UTC|GMT)?\s*([+-])(\d{1,2})(?::?(\d{2}))?$/i.exec(name);
+  if (!m) return name;
+  const hours = Number(m[2]);
+  const minutes = Number(m[3] || 0);
+  if (hours > 14 || minutes > 59) return name;
+  if (minutes === 0) {
+    if (hours === 0) return 'UTC';
+    return `Etc/GMT${m[1] === '+' ? '-' : '+'}${hours}`;
+  }
+  return `${m[1]}${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
+
 export function validTimeZone(tz) {
   if (typeof tz !== 'string' || !tz) return false;
   try {
@@ -99,8 +119,8 @@ export function loadConfig({ env = process.env, cwd = env.SOCIAL_AUTOPOST_HOME |
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new ConfigError('PORT must be a number between 0 and 65535.');
   const tick = Number(get('TICK_SECONDS') || 60);
   const detected = get('TIMEZONE') ? null : machineZone({ env });
-  const timezone = get('TIMEZONE') || detected.zone;
-  if (!validTimeZone(timezone)) throw new ConfigError(`TIMEZONE "${timezone}" is not a known IANA time zone (for example Europe/Berlin).`);
+  const timezone = get('TIMEZONE') ? normalizeTimeZone(get('TIMEZONE')) : detected.zone;
+  if (!validTimeZone(timezone)) throw new ConfigError(`TIMEZONE "${get('TIMEZONE')}" is not a known time zone. Use an IANA name (for example Europe/Berlin) or a fixed offset (for example UTC-7).`);
   const publicBase = get('PUBLIC_MEDIA_BASE_URL');
   if (publicBase && !/^https:\/\//i.test(publicBase) && !/^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(publicBase)) {
     throw new ConfigError('PUBLIC_MEDIA_BASE_URL must start with https:// (plain http is accepted only for localhost, for testing).');
